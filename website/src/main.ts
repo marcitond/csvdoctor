@@ -22,6 +22,7 @@ import {
 import { COMMAND_HELP, interpretCommand, type CommandAction } from "./commands";
 import { EXAMPLE_CSV, EXAMPLE_FILE_NAME, EXAMPLE_NOTE } from "./example";
 import { mostMissingColumn, plainSummary } from "./summary";
+import { countLabel, formatCleanStats, previewCellChanged, previewSourceRows, undoMessage, visibleFixValue } from "./display";
 
 type Snapshot = {
   options: CleanOptions;
@@ -211,7 +212,7 @@ async function analyzeText(text: string, fileName: string, example = false) {
     $("example-note").textContent = example ? EXAMPLE_NOTE : "";
     $("results").hidden = false;
     $("loaded-name").textContent = fileName;
-    $("timing").textContent = `Profiled ${rows.length.toLocaleString()} rows in ${Math.round(performance.now() - started)} ms on this device.`;
+    $("timing").textContent = `Profiled ${countLabel(rows.length, "row", "rows")} in ${Math.round(performance.now() - started)} ms on this device.`;
     renderSummary();
     renderProfile();
     renderPreview();
@@ -223,7 +224,7 @@ async function analyzeText(text: string, fileName: string, example = false) {
     $<HTMLButtonElement>("export-md").disabled = false;
     $("check-result").textContent = "";
     $("check-result").className = "check-result";
-    setStatus(`Loaded ${fileName}. ${rows.length.toLocaleString()} data rows. Delimiter: ${delimiterLabel(usedDelimiter)}.`);
+    setStatus(`Loaded ${fileName}. ${countLabel(rows.length, "data row", "data rows")}. Delimiter: ${delimiterLabel(usedDelimiter)}.`);
     $("summary-title").focus?.();
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not read this file.";
@@ -312,8 +313,7 @@ function renderTable(target: HTMLElement, header: string[], rows: string[][], co
       const td = document.createElement("td");
       const value = row[columnIndex] ?? "";
       td.textContent = cellText(value);
-      const other = compare?.[rowIndex]?.[columnIndex];
-      if (compare && other !== value) td.className = "changed";
+      if (compare && previewCellChanged(compare[rowIndex], columnIndex, value)) td.className = "changed";
       tr.append(td);
     });
     body.append(tr);
@@ -325,7 +325,8 @@ function renderTable(target: HTMLElement, header: string[], rows: string[][], co
 function renderPreview() {
   renderTable($("before-table"), state.header, state.rows);
   if (state.cleanResult) {
-    renderTable($("after-table"), state.cleanResult.header, state.cleanResult.rows, state.rows);
+    const sourceRows = previewSourceRows(state.rows, state.cleanResult.keptRowIndexes, PREVIEW_ROWS);
+    renderTable($("after-table"), state.cleanResult.header, state.cleanResult.rows, sourceRows);
   } else {
     $("after-table").replaceChildren();
     const p = document.createElement("p");
@@ -335,7 +336,7 @@ function renderPreview() {
   }
   const shown = Math.min(PREVIEW_ROWS, state.rows.length);
   $("preview-note").textContent = state.rows.length > PREVIEW_ROWS
-    ? `Showing the first ${shown} of ${state.rows.length.toLocaleString()} original rows. The download includes every kept row.`
+    ? `Showing the first ${shown} of ${countLabel(state.rows.length, "original row", "original rows")}. The download includes every kept row.`
     : "Changed cells are highlighted after cleaning.";
 }
 
@@ -358,14 +359,10 @@ function renderFixes() {
   if (!result) {
     $("clean-stats").textContent = "No cleaning has been applied yet.";
     $("fix-pager").hidden = true;
+    $("fix-page-label").textContent = "";
     return;
   }
-  const stats = result.stats;
-  $("clean-stats").textContent =
-    `${result.rows.length.toLocaleString()} rows kept. ` +
-    `${stats.cells_trimmed} cells trimmed, ${stats.nulls_standardized} missing values standardized, ` +
-    `${stats.ragged_rows_fixed} ragged rows fixed, ${stats.empty_rows_dropped} empty rows dropped, ` +
-    `${stats.duplicate_rows_dropped} duplicate rows dropped.`;
+  $("clean-stats").textContent = formatCleanStats(result);
 
   const pages = Math.max(1, Math.ceil(result.fixes.length / FIX_PAGE_SIZE));
   if (state.fixPage >= pages) state.fixPage = pages - 1;
@@ -386,9 +383,9 @@ function renderFixes() {
     why.textContent = fix.why;
     const change = document.createElement("p");
     const before = document.createElement("code");
-    before.textContent = fix.before === "" ? "(empty)" : fix.before;
+    before.textContent = visibleFixValue(fix.before);
     const after = document.createElement("code");
-    after.textContent = fix.after === "" ? "(empty)" : fix.after;
+    after.textContent = visibleFixValue(fix.after);
     change.append("Before: ", before, " → After: ", after);
     article.append(title, why, change);
     list.append(article);
@@ -449,11 +446,12 @@ function downloadCleaned() {
   setStatus(`Downloaded ${base}_clean.csv.`);
 }
 
-function undo() {
+function undo(): string {
   const previous = state.history.pop();
   if (!previous) {
-    setStatus("There is nothing to undo.");
-    return;
+    const message = undoMessage(false);
+    setStatus(message);
+    return message;
   }
   state.options = previous.options;
   state.rules = previous.rules;
@@ -467,9 +465,10 @@ function undo() {
     renderFixes();
     renderPreview();
     $<HTMLButtonElement>("download-btn").disabled = true;
-    setStatus("Undid the last change.");
+    setStatus(undoMessage(true));
   }
   updateCommandPreview();
+  return undoMessage(true);
 }
 
 async function runCheck() {
@@ -573,8 +572,7 @@ async function runAction(action: CommandAction, heard: string) {
     return;
   }
   if (action.type === "undo") {
-    undo();
-    logCommand(heard, state.lastAction || "Undid the last change.");
+    logCommand(heard, undo());
     return;
   }
   if (action.type === "download") {
@@ -614,7 +612,7 @@ async function runAction(action: CommandAction, heard: string) {
   }
   if (action.type === "profile") {
     $("profile-title").scrollIntoView({ behavior: "smooth", block: "start" });
-    logCommand(heard, `Profiled ${state.profile!.row_count} rows and ${state.profile!.column_count} columns.`);
+    logCommand(heard, `Profiled ${countLabel(state.profile!.row_count, "row", "rows")} and ${countLabel(state.profile!.column_count, "column", "columns")}.`);
     return;
   }
   if (action.type === "check") {
@@ -684,11 +682,13 @@ function setupVoice() {
     $<HTMLButtonElement>("mic-btn").disabled = true;
     return;
   }
-  support.textContent = "Voice input is available in this browser. If listening fails, type the same request.";
+  const idleVoice = "Voice input is available in this browser. If listening fails, type the same request.";
+  support.textContent = idleVoice;
   $("mic-btn").addEventListener("click", () => {
     if (listening && recognition) {
       recognition.stop();
       setMic(false);
+      support.textContent = idleVoice;
       return;
     }
     recognition = new Ctor();
@@ -710,7 +710,10 @@ function setupVoice() {
         $("voice-support").textContent = "Voice input failed. Type the request instead.";
       }
     };
-    recognition.onend = () => setMic(false);
+    recognition.onend = () => {
+      setMic(false);
+      if (support.textContent === "Listening…") support.textContent = idleVoice;
+    };
     try {
       recognition.start();
       setMic(true);

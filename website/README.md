@@ -44,7 +44,7 @@ npm test
 npm run build
 ```
 
-`npm test` runs command-interpretation tests, engine tests, and CLI parity checks against the CLI in the parent repository.
+`npm test` runs command-interpretation tests, display tests, engine tests, and CLI parity checks against the CLI in the parent repository.
 
 The production build uses the `/csvdoctor/` base path required by GitHub Pages.
 

@@ -1,5 +1,6 @@
 import type { DatasetProfile } from "./engine/profiler";
 import { delimiterLabel } from "./engine/csv";
+import { countLabel } from "./display";
 
 export function plainSummary(profile: DatasetProfile, delimiter: string, fileName: string): string[] {
   const lines: string[] = [];
@@ -50,5 +51,5 @@ export function mostMissingColumn(profile: DatasetProfile): string {
   if (tied.length > 1) {
     return `${tied.map((column) => column.name).join(", ")} are tied for the most missing values, with ${top.null_count.toLocaleString()} each.`;
   }
-  return `${top.name} has the most missing values: ${top.null_count.toLocaleString()} of ${top.count.toLocaleString()} cells (${top.null_pct}%).`;
+  return `${top.name} has the most missing values: ${top.null_count.toLocaleString()} of ${countLabel(top.count, "cell", "cells")} (${top.null_pct}%).`;
 }
