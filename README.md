@@ -1,5 +1,7 @@
 # csvdoctor
 
+**Use it in your browser:** [marcitond.github.io/csvdoctor](https://marcitond.github.io/csvdoctor/)
+
 [![CI](https://github.com/marcitond/csvdoctor/actions/workflows/ci.yml/badge.svg)](https://github.com/marcitond/csvdoctor/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)

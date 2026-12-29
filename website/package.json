@@ -1,0 +1,23 @@
+{
+  "name": "csvdoctor-website",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Browser site for csvdoctor by Marc Itond: profile, clean, and check CSV files without uploading them.",
+  "author": "Marc Itond",
+  "license": "MIT",
+  "homepage": "https://marcitond.github.io/csvdoctor/",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4174",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4174",
+    "test": "vitest run && node scripts/parity.mjs",
+    "test:unit": "vitest run",
+    "test:parity": "node scripts/parity.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8"
+  }
+}

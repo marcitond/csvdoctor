@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>csvdoctor — clean a CSV in your browser</title>
+    <meta
+      name="description"
+      content="Profile, clean, and check a CSV in your browser. The file never leaves your device. No account and no upload."
+    />
+    <meta name="theme-color" content="#14302c" />
+    <meta name="author" content="Marc Itond" />
+    <link rel="canonical" href="https://marcitond.github.io/csvdoctor/" />
+    <meta property="og:title" content="csvdoctor" />
+    <meta property="og:description" content="Profile, clean, and check a CSV in your browser. The file never leaves your device." />
+    <meta property="og:url" content="https://marcitond.github.io/csvdoctor/" />
+    <meta property="og:image" content="https://marcitond.github.io/csvdoctor/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="csvdoctor" />
+    <meta name="twitter:description" content="Profile, clean, and check a CSV in your browser. The file never leaves your device." />
+    <meta name="twitter:image" content="https://marcitond.github.io/csvdoctor/og.jpg" />
+    <link rel="icon" href="/csvdoctor/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the file tools</a>
+    <header class="top">
+      <div class="brand">
+        <img src="/csvdoctor/favicon.svg" width="36" height="36" alt="" />
+        <div>
+          <p class="eyebrow">Open-source CSV care</p>
+          <p class="wordmark">csvdoctor</p>
+        </div>
+      </div>
+      <p class="privacy-chip">Your file stays in this browser</p>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">See what is wrong with a spreadsheet, then clean it.</h1>
+        <p class="lede">
+          Drop a CSV, read a plain-English diagnosis, switch any fix off, and download the result.
+          Processing happens on this device. Nothing is uploaded, and no account is needed.
+        </p>
+        <ul class="hero-points">
+          <li>Comma, semicolon, tab, or pipe</li>
+          <li>Quoted fields that span lines</li>
+          <li>UTF-8 files, including a BOM</li>
+        </ul>
+      </section>
+
+      <section class="intake" aria-labelledby="intake-title">
+        <div class="intake-head">
+          <h2 id="intake-title">Open a file</h2>
+          <p>Drop it, choose it, or paste the text.</p>
+        </div>
+        <div id="dropzone" class="dropzone" aria-describedby="drop-help">
+          <p class="drop-title">Drop a CSV here</p>
+          <p id="drop-help">or choose a file from this device</p>
+          <div class="drop-actions">
+            <label class="button primary" for="file-input">Choose a file</label>
+            <input id="file-input" type="file" accept=".csv,text/csv,text/plain,.tsv,.txt" />
+            <button type="button" class="button" id="example-btn">Try a messy example</button>
+          </div>
+        </div>
+        <p id="example-note" class="fine" hidden></p>
+        <details class="paste-box">
+          <summary>Paste CSV text instead</summary>
+          <label for="paste-input">CSV text</label>
+          <textarea id="paste-input" rows="6" spellcheck="false" placeholder="Order ID,City&#10;1001,Northhaven"></textarea>
+          <button type="button" class="button" id="paste-btn">Read pasted text</button>
+        </details>
+        <div class="delimiter-row">
+          <label for="delimiter">Delimiter</label>
+          <select id="delimiter">
+            <option value="">Auto-detect</option>
+            <option value=",">Comma</option>
+            <option value=";">Semicolon</option>
+            <option value="&#9;">Tab</option>
+            <option value="|">Pipe</option>
+          </select>
+        </div>
+        <p id="file-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="results" class="results" hidden>
+        <div class="result-head">
+          <div>
+            <p class="eyebrow" id="loaded-name"></p>
+            <h2 id="summary-title">What I found</h2>
+          </div>
+          <p id="timing" class="fine"></p>
+        </div>
+        <div id="summary" class="summary"></div>
+
+        <div class="action-row">
+          <button type="button" class="button primary" id="clean-btn">Clean this file</button>
+          <button type="button" class="button" id="download-btn" disabled>Download cleaned CSV</button>
+          <button type="button" class="button" id="undo-btn" disabled>Undo</button>
+        </div>
+
+        <section class="panel" aria-labelledby="fixes-title">
+          <div class="panel-head">
+            <h3 id="fixes-title">Fixes</h3>
+            <p>Each change is listed with the reason. Switch a fix off and the file is cleaned again.</p>
+          </div>
+          <fieldset class="toggles">
+            <legend>Cleaning steps</legend>
+            <label><input type="checkbox" id="opt-headers" checked /> Rename columns to snake_case</label>
+            <label><input type="checkbox" id="opt-trim" checked /> Trim spaces</label>
+            <label><input type="checkbox" id="opt-nulls" checked /> Standardize missing values</label>
+            <label><input type="checkbox" id="opt-ragged" checked /> Fix rows with the wrong number of cells</label>
+            <label><input type="checkbox" id="opt-empty" checked /> Drop empty rows</label>
+            <label><input type="checkbox" id="opt-dupes" checked /> Drop duplicate rows</label>
+            <label class="null-value">Missing-value replacement
+              <input type="text" id="opt-null-value" value="" placeholder="empty cell" />
+            </label>
+          </fieldset>
+          <p id="clean-stats" class="fine"></p>
+          <div id="fix-list" class="fix-list"></div>
+          <div class="pager" id="fix-pager" hidden>
+            <button type="button" class="button" id="fix-prev">Previous fixes</button>
+            <p id="fix-page-label"></p>
+            <button type="button" class="button" id="fix-next">Next fixes</button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="preview-title">
+          <div class="panel-head">
+            <h3 id="preview-title">Before and after</h3>
+            <p id="preview-note"></p>
+          </div>
+          <div class="preview-grid">
+            <div>
+              <h4>Original</h4>
+              <div class="table-wrap" id="before-table"></div>
+            </div>
+            <div>
+              <h4>Cleaned</h4>
+              <div class="table-wrap" id="after-table"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="profile-title">
+          <div class="panel-head">
+            <h3 id="profile-title">Column profile</h3>
+            <p>Types, missing values, and unusual numbers, using the same rules as the csvdoctor command-line tool.</p>
+          </div>
+          <div class="table-wrap" id="profile-table"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="check-title">
+          <div class="panel-head">
+            <h3 id="check-title">Quality check</h3>
+            <p>Set the rules, then run the check. A failed rule is listed in the same words the command-line tool prints.</p>
+          </div>
+          <div class="check-form">
+            <label>Fail if any column is more than
+              <input id="rule-null" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="%" />
+              percent missing
+            </label>
+            <label><input id="rule-dupes" type="checkbox" /> Fail if duplicate rows exist</label>
+            <label>Required columns
+              <input id="rule-require" type="text" placeholder="Email, City" />
+            </label>
+            <label>Minimum rows
+              <input id="rule-rows" type="number" min="0" step="1" inputmode="numeric" />
+            </label>
+            <button type="button" class="button" id="check-btn">Run check</button>
+          </div>
+          <pre id="check-result" class="check-result" tabindex="0"></pre>
+        </section>
+      </section>
+
+      <section class="command-panel" aria-labelledby="command-title">
+        <div class="panel-head">
+          <h2 id="command-title">Ask in your own words</h2>
+          <p>Say or type a request. The same phrases work either way. I only follow requests I can match locally.</p>
+        </div>
+        <form id="command-form" class="command-form">
+          <label class="sr-only" for="command-input">Request</label>
+          <input id="command-input" type="text" autocomplete="off" placeholder="clean my file" />
+          <button type="submit" class="button primary">Do it</button>
+          <button type="button" class="button mic" id="mic-btn" aria-pressed="false">
+            <span aria-hidden="true">Speak</span>
+            <span class="sr-only">Start voice input</span>
+          </button>
+        </form>
+        <p class="fine" id="voice-support"></p>
+        <p class="disclosure" id="voice-disclosure">
+          Some browsers send microphone audio to the browser maker’s speech service so it can turn speech into text.
+          This page does not send your CSV anywhere. Voice is optional; typing always works.
+        </p>
+        <label class="speak-toggle"><input type="checkbox" id="speak-replies" /> Speak replies aloud</label>
+        <div id="command-log" class="command-log" role="status" aria-live="polite"></div>
+        <p class="fine">Try: clean my file, remove duplicates, what’s wrong with it, which column has the most missing values, undo, download, fail if nulls are over five percent, show me the command.</p>
+      </section>
+
+      <section class="panel developer" id="developer" aria-labelledby="dev-title">
+        <div class="panel-head">
+          <h2 id="dev-title">Developer view</h2>
+          <p>The website uses the same profile, clean, and check rules as the Python tool.</p>
+        </div>
+        <label for="cli-command">Equivalent command</label>
+        <div class="copy-row">
+          <textarea id="cli-command" rows="3" readonly spellcheck="false"></textarea>
+          <button type="button" class="button" id="copy-command">Copy command</button>
+        </div>
+        <div class="dev-actions">
+          <button type="button" class="button" id="export-json" disabled>Export JSON report</button>
+          <button type="button" class="button" id="export-md" disabled>Export Markdown report</button>
+        </div>
+        <h3>Install the command-line tool</h3>
+        <p>csvdoctor is not on PyPI. Install it from GitHub:</p>
+        <pre class="install"><code>pip install git+https://github.com/marcitond/csvdoctor</code></pre>
+        <p><a href="https://github.com/marcitond/csvdoctor">github.com/marcitond/csvdoctor</a></p>
+        <h3>Keyboard shortcuts</h3>
+        <ul class="shortcuts">
+          <li><kbd>/</kbd> focus the request box</li>
+          <li><kbd>C</kbd> clean</li>
+          <li><kbd>D</kbd> download</li>
+          <li><kbd>U</kbd> undo</li>
+          <li><kbd>K</kbd> run the quality check</li>
+          <li><kbd>?</kbd> show command help</li>
+        </ul>
+        <p class="fine" id="parity-note">Cleaned files and check results are meant to match <code>csvdoctor</code> for the same options. The command-line tool always standardizes missing values and always repairs ragged rows; this page can switch those two steps off, and the command above notes when that happens.</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Created by Marc Itond, professional software developer.</p>
+      <p>
+        <a href="https://github.com/marcitond">GitHub</a>
+        ·
+        <a href="https://www.linkedin.com/in/marcitond/">LinkedIn</a>
+        ·
+        <a href="https://github.com/marcitond/csvdoctor">csvdoctor source</a>
+      </p>
+      <p>MIT License. The example file uses invented names and places.</p>
+    </footer>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
